@@ -1323,7 +1323,7 @@
       '<h1>Recomandare — furnizori în contract cu CAS Sibiu / OPSNAJ</h1>'+
       '<div class="sub">Generat la '+new Date().toLocaleDateString('ro-RO')+' · '+chosen.length+
       (chosen.length===1?' recomandare':' recomandări')+'</div>'+
-      items+
+      '<div class="cols">'+items+'</div>'+
       '<div class="foot">nerryremus.github.io/medici-sibiu · Sunați pentru programare; programul poate diferi.</div>';
     window.printDocument(body, window.PRINT_CSS_LIST);
   }
@@ -2172,6 +2172,7 @@ window.PRINT_CSS_LIST =
   '.item{padding:2.2mm 0;border-bottom:1px dotted #bbb;page-break-inside:avoid;break-inside:avoid;}'+
   '.item b{display:block;font-size:10pt;}'+
   '.item span{display:block;font-size:8.6pt;color:#333;}'+
+  '@media print{.cols{column-count:2;column-gap:8mm;column-rule:1px solid #ddd;}}'+
   '.grp{margin:0 0 3mm;page-break-inside:auto;}'+
   '.grp h3{font-size:10.5pt;margin:3mm 0 1mm;border-bottom:1px solid #000;padding-bottom:0.6mm;}'+
   '.foot{margin-top:6mm;font-size:7.5pt;color:#666;border-top:1px solid #ccc;padding-top:2mm;}';
