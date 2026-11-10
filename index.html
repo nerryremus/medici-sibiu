@@ -970,13 +970,23 @@
   const FAV_KEY = "medici-sibiu-fav";
   let favs = [];
   try { const r = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); if(Array.isArray(r)) favs = r; } catch(e){}
+  const FAV_ONLY_KEY = "medici-sibiu-fav-only";
   let onlyFavs = false;
-  function favKey(p){ return p.n + "|" + p.c; }
-  function favRank(p){ return favs.indexOf(favKey(p)); }
+  try { onlyFavs = localStorage.getItem(FAV_ONLY_KEY) === "1"; } catch(e){}
+  function saveOnlyFavs(){ try { localStorage.setItem(FAV_ONLY_KEY, onlyFavs ? "1" : "0"); } catch(e){} }
+  // testeaza daca browserul chiar permite salvarea (mod privat / date blocate / unele deschideri de fisier local)
+  let storageOk = true;
+  try { localStorage.setItem("medici-sibiu-test","1"); localStorage.removeItem("medici-sibiu-test"); } catch(e){ storageOk = false; }
+  function favKey(p){ return p.n + "|" + p.c + "|" + p.s; }
+  function favKeyOld(p){ return p.n + "|" + p.c; }   // format vechi (fara specialitate), recunoscut in continuare
+  function favRank(p){
+    const i = favs.indexOf(favKey(p));
+    return i >= 0 ? i : favs.indexOf(favKeyOld(p));
+  }
   function saveFavs(){ try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch(e){} }
   function toggleFav(p){
-    const k = favKey(p), i = favs.indexOf(k);
-    if(i >= 0) favs.splice(i,1); else favs.push(k);
+    const i = favRank(p);
+    if(i >= 0) favs.splice(i,1); else favs.push(favKey(p));
     saveFavs();
   }
   // favoriții primii (în ordinea în care i-ai marcat), restul alfabetic
@@ -1209,7 +1219,7 @@
     if(!chosen.length) return;
     const allFav = chosen.every(p=>favRank(p) >= 0);
     if(allFav){
-      favs = favs.filter(k=>!chosen.some(p=>favKey(p)===k));
+      favs = favs.filter(k=>!chosen.some(p=>favKey(p)===k || favKeyOld(p)===k));
     } else {
       // in ordinea in care apar pe ecran (sus -> jos), ca sa pastreze aranjamentul vizual
       const order = [...document.querySelectorAll("#results .person-card")].map(c=>parseInt(c.dataset.idx,10));
@@ -1381,9 +1391,7 @@
     document.getElementById("filterGrad").value = "";
     activeTypes = new Set(["medic","psiholog","kinetoterapeut","fizioterapeut"]);
     document.querySelectorAll(".toggle-btn").forEach(b=>b.classList.add("active"));
-    onlyFavs = false;
-    const fb = document.getElementById("favFilterBtn");
-    if(fb){ fb.classList.remove("active"); fb.textContent = "☆ Doar favoriți"; }
+    // "Doar favoriți" ramane activ si dupa resetare (se opreste doar din butonul lui)
     render();
   }
 
@@ -1393,7 +1401,7 @@
   document.getElementById("filterGrad").addEventListener("change", render);
   document.getElementById("resetBtn").addEventListener("click", resetFilters);
   document.getElementById("favFilterBtn").addEventListener("click", function(){
-    onlyFavs = !onlyFavs;
+    onlyFavs = !onlyFavs; saveOnlyFavs();
     this.classList.toggle("active", onlyFavs);
     this.textContent = onlyFavs ? "★ Doar favoriți" : "☆ Doar favoriți";
     render();
@@ -1514,6 +1522,16 @@
   })();
 
   populateSelects();
+  (function(){
+    const fb = document.getElementById("favFilterBtn");
+    if(fb && onlyFavs){ fb.classList.add("active"); fb.textContent = "★ Doar favoriți"; }
+    if(!storageOk && fb){
+      const w = document.createElement("span");
+      w.className = "sel-hint"; w.style.cssText = "display:block;margin:6px 0 0;color:#b4532a;";
+      w.textContent = "⚠ Browserul nu permite salvarea datelor pe acest site (mod privat sau date blocate) — favoriții se pierd la închiderea paginii.";
+      fb.parentNode.appendChild(w);
+    }
+  })();
   render();
 })();
 </script>
