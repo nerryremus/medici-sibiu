@@ -2134,7 +2134,38 @@ function buildPrintHtml(bodyHtml, css, withToolbar){
    documentului curent da pagina alba. Singura cale sigura este o
    fila noua, curata, pe care utilizatorul apasa "Printează".
 ----------------------------------------------------------------*/
+window.IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+  || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints>1);
+
+/* iOS: fara fila noua. Previzualizarea se deschide peste pagina, intr-un
+   iframe, iar butonul propriu apeleaza print() pe acel iframe (gest direct). */
+function iosPrintOverlay(bodyHtml, css){
+  var old = document.getElementById("iosPrint"); if(old) old.remove();
+  var o = document.createElement("div");
+  o.id = "iosPrint";
+  o.style.cssText = "position:fixed;inset:0;z-index:100000;background:#fff;display:flex;flex-direction:column;";
+  o.innerHTML =
+    '<div style="background:#1f2a24;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;flex:none;">'+
+      '<button id="iosClose" type="button" style="padding:10px 14px;border:1.5px solid rgba(255,255,255,.5);border-radius:8px;background:transparent;color:#fff;font:600 14px system-ui;">← Înapoi</button>'+
+      '<span style="flex:1"></span>'+
+      '<button id="iosGo" type="button" style="padding:10px 16px;border:0;border-radius:8px;background:#3f9d72;color:#fff;font:600 14px system-ui;">🖨️ Printează / PDF</button>'+
+    '</div>'+
+    '<div id="iosHint" style="display:none;background:#fff3cd;color:#533f03;padding:9px 12px;font:13px system-ui;flex:none;">'+
+      'Dacă nu apare tipărirea: deschideți site-ul direct în <b>Safari</b> (⋯ / Partajare → Open in Safari, din pagina principală), apoi Partajare → <b>Print</b>.</div>'+
+    '<iframe id="iosFrame" style="flex:1;border:0;width:100%;background:#fff;"></iframe>';
+  document.body.appendChild(o);
+  var f = document.getElementById("iosFrame");
+  f.srcdoc = buildPrintHtml(bodyHtml, css, false);
+  document.getElementById("iosClose").addEventListener("click", function(){ o.remove(); });
+  document.getElementById("iosGo").addEventListener("click", function(){
+    document.getElementById("iosHint").style.display = "block";
+    try{ f.contentWindow.focus(); f.contentWindow.print(); }
+    catch(e){ try{ window.print(); }catch(x){} }
+  });
+}
+
 window.printDocument = function(bodyHtml, css){
+  if(window.IS_IOS){ iosPrintOverlay(bodyHtml, css); return; }
   if(window.IS_MOBILE){
     var html = buildPrintHtml(bodyHtml, css, true), w = null;
     /* Documentul se deschide dintr-un blob: pe iOS, window.print() din
