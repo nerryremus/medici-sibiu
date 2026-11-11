@@ -637,6 +637,17 @@
   .sel-hint{font-size:11.5px;color:var(--ink-soft);margin:-6px 0 10px;font-family:var(--mono);}
   @media (hover:none){ .sel-hint{display:none;} }
   .select-bar .btn-clear:hover{color:#fff;}
+  .select-bar button{white-space:nowrap;}
+  @media (max-width:700px){
+    .select-bar{display:none;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));}
+    .select-bar.visible{display:grid;grid-template-columns:1.25fr 1fr 1.2fr;align-items:center;}
+    .select-bar .count{grid-column:1 / 3;font-size:13px;white-space:normal;}
+    .select-bar .spacer{display:none;}
+    .select-bar .btn-clear{grid-column:3;justify-self:end;padding:4px 2px;font-size:13px;}
+    .select-bar .btn-fav,.select-bar .btn-share,.select-bar .btn-print{min-width:0;padding:11px 6px;font-size:13px;}
+    .select-bar .btn-fav{white-space:normal;line-height:1.15;}
+    body:has(.select-bar.visible) .wrap{padding-bottom:150px;}
+  }
 
   /* --- Foaia de printat (ascunsa normal, vizibila doar la print) --- */
   #printSheet{display:none;}
@@ -914,7 +925,7 @@
   <button class="btn-clear" id="clearSelection">Golește selecția</button>
   <button class="btn-fav" id="favSelection" title="Adaugă / scoate selecția din favoriți">★ Favoriți</button>
   <button class="btn-share" id="shareSelection">📤 Trimite</button>
-  <button class="btn-print" id="printSelection">🖨️ Printează recomandarea</button>
+  <button class="btn-print" id="printSelection">🖨️ Printează</button>
 </div>
 
 <div id="printSheet">
@@ -2101,9 +2112,19 @@ function buildPrintHtml(bodyHtml, css, withToolbar){
     '</style></head><body>'+
     (withToolbar
       ? '<div id="pbar"><span>Pagină pregătită pentru printare</span>'+
-        '<button onclick="window.print()">🖨️ Printează / Salvează PDF</button></div>'
+        '<button id="pbtn" type="button">🖨️ Printează / Salvează PDF</button></div>'+
+        '<div id="phint" style="display:none;background:#fff3cd;color:#533f03;padding:10px 14px;font-size:13px;">'+
+        'Dacă tipărirea nu pornește: apăsați <b>Partajare</b> (pătratul cu săgeată) sau meniul browserului → <b>Printează</b> / <b>Salvează ca PDF</b>.</div>'
       : '')+
-    '<div id="pwrap">'+bodyHtml+'</div></body></html>';
+    '<div id="pwrap">'+bodyHtml+'</div>'+
+    (withToolbar
+      ? '<script>(function(){var b=document.getElementById("pbtn"),h=document.getElementById("phint");'+
+        'function go(e){if(e&&e.preventDefault)e.preventDefault();h.style.display="block";'+
+        'try{window.focus();window.print();}catch(x){}}'+
+        'b.addEventListener("click",go);b.addEventListener("touchend",function(e){e.preventDefault();go();});'+
+        '})();<\/script>'
+      : '')+
+    '</body></html>';
 }
 
 /* ---------------------------------------------------------------
@@ -2115,14 +2136,21 @@ function buildPrintHtml(bodyHtml, css, withToolbar){
 ----------------------------------------------------------------*/
 window.printDocument = function(bodyHtml, css){
   if(window.IS_MOBILE){
-    var w = window.open("", "_blank");
+    var html = buildPrintHtml(bodyHtml, css, true), w = null;
+    /* Documentul se deschide dintr-un blob: pe iOS, window.print() din
+       about:blank + document.write nu porneste; dintr-un URL real merge. */
+    try{
+      var url = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
+      w = window.open(url, "_blank");
+    }catch(e){ w = null; }
     if(!w){
-      alert("Blochează ferestrele pop-up. Permite-le pentru acest site ca să poți printa de pe telefon.");
-      return;
+      w = window.open("", "_blank");
+      if(!w){
+        alert("Blochează ferestrele pop-up. Permite-le pentru acest site ca să poți printa de pe telefon.");
+        return;
+      }
+      w.document.open(); w.document.write(html); w.document.close();
     }
-    w.document.open();
-    w.document.write(buildPrintHtml(bodyHtml, css, true));
-    w.document.close();
     return;
   }
   var old = document.getElementById("printFrame");
