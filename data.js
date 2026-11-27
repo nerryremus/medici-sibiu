@@ -810,7 +810,7 @@ const PEOPLE = [
   { n: "Negrea Mihai Octavian", s: "Cardiologie", g: "Specialist", c: "spital-cf", t: "medic" },
   { n: "Opris Anca Maria", s: "Dermato-venerologie", g: "Primar", c: "spital-cf", t: "medic" },
   { n: "Luca Silvia", s: "Medicina Interna", g: "Primar", c: "spital-cf", t: "medic" },
-  { n: "Donea Stefania Antoaneta", s: "Medicina Vasculara", g: "Specialist", c: "spital-cf", t: "medic" },
+  { n: "Donea Stefania Antoaneta", s: "Chirurgie Vasculara", g: "Specialist", c: "spital-cf", t: "medic" },
   { n: "Damian Alina Daniela", s: "Medicina Interna", g: "Specialist", c: "spital-cf", t: "medic" },
   { n: "Iacob Rares Florin", s: "Recuperare, Medicina Fizica si Balneologie", g: "Specialist", c: "spital-cf", t: "medic" },
   { n: "Tanase Alexandra", s: "Neurologie", g: "Specialist", c: "spital-cf", t: "medic" },
